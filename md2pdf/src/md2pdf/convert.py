@@ -254,7 +254,7 @@ def build_pandoc_command(
         str(output_path),
         "--pdf-engine=xelatex",
         "--standalone",
-        "--highlight-style",
+        "--syntax-highlighting",
         highlight_style,
         "--include-in-header",
         str(PREAMBLE),

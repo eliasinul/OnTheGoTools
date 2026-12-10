@@ -35,8 +35,12 @@
 % report/book do, so use the document title (constant) rather than a
 % per-section running head. \maketitle globally clears \@title right
 % after use, so grab a copy before that happens.
+% Capture the plain title when \title is called: pandoc's \subtitle appends
+% fragile font commands (\large) to \@title, and \xdef-expanding that loops.
 \makeatletter
-\AtBeginDocument{\xdef\mdpdfdoctitle{\@title}}
+\providecommand\mdpdfdoctitle{}
+\let\mdpdf@origtitle\title
+\renewcommand\title[1]{\mdpdf@origtitle{#1}\gdef\mdpdfdoctitle{#1}}
 \makeatother
 \fancyhead[L]{\small\itshape \mdpdfdoctitle}
 \fancyhead[R]{\small\thepage}
@@ -65,14 +69,21 @@
 \fi
 
 % -- Links ---------------------------------------------------------------
-\hypersetup{
+\AtBeginDocument{\hypersetup{
   colorlinks=true,
   linkcolor={blue!50!black},
   citecolor={blue!50!black},
   urlcolor={blue!55!black},
   pdfborder={0 0 0}
-}
+}}
 
 % -- Widow/orphan control for print ------------------------------------------
 \widowpenalty=10000
 \clubpenalty=10000
+
+% -- Older graphicx compatibility ------------------------------------------------
+% pandoc >= 3.2 emits \includegraphics[alt=...]; graphicx before 2024 has no
+% "alt" key and aborts with "keyval Error: alt undefined". Accept and ignore it.
+\makeatletter
+\AtBeginDocument{\@ifundefined{KV@Gin@alt}{\define@key{Gin}{alt}{}}{}}
+\makeatother
