@@ -44,5 +44,5 @@ where = ["src"]
 include = ["md2all*"]
 
 [tool.setuptools.package-data]
-md2all = ["../assets/*.tex", "../assets/*.lua"]
+md2all = ["../assets/*.tex", "../assets/*.lua", "../assets/*.csl"]
 

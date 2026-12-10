@@ -197,3 +197,48 @@ class TestOutputFormat:
             highlight_style="tango", margin="1in", fontsize="11pt", figure_height=55,
         )
         assert "md2all-figure-height=55%" in cmd
+
+
+class TestCitations:
+    """Bibliography discovery and citeproc options."""
+
+    def test_finds_references_bib_next_to_input(self, tmp_path):
+        from md2all.convert import find_bibliography
+        md = tmp_path / "paper.md"
+        bib = tmp_path / "paper_References.bib"
+        bib.write_text("@misc{a, title={A}}\n")
+        assert find_bibliography(md, "As shown [@a].\n") == [bib]
+
+    def test_no_bib_when_nothing_is_cited(self, tmp_path):
+        from md2all.convert import find_bibliography
+        (tmp_path / "paper.bib").write_text("@misc{a, title={A}}\n")
+        text = "Mail me at someone@example.org.\n"
+        assert find_bibliography(tmp_path / "paper.md", text) == []
+
+    def test_front_matter_bibliography_left_to_pandoc(self, tmp_path):
+        from md2all.convert import find_bibliography
+        (tmp_path / "paper.bib").write_text("@misc{a, title={A}}\n")
+        text = "---\ntitle: T\nbibliography: other.bib\n---\n\nSee [@a].\n"
+        assert find_bibliography(tmp_path / "paper.md", text) == []
+
+    def test_ambiguous_folder_finds_nothing(self, tmp_path):
+        from md2all.convert import find_bibliography
+        (tmp_path / "one.bib").write_text("")
+        (tmp_path / "two.bib").write_text("")
+        assert find_bibliography(tmp_path / "paper.md", "See [@a].\n") == []
+
+    def test_command_has_citeproc_bib_and_csl(self):
+        from md2all.convert import build_pandoc_command, DEFAULT_CSL
+        cmd = build_pandoc_command(
+            Path("out.docx"), title=None, toc=False, number_sections=False,
+            highlight_style="tango", margin="1in", fontsize="11pt", fmt="docx",
+            bibliography=[Path("refs.bib")], csl=DEFAULT_CSL, citeproc=True,
+        )
+        assert "--citeproc" in cmd
+        assert cmd[cmd.index("--bibliography") + 1] == "refs.bib"
+        assert cmd[cmd.index("--csl") + 1].endswith("vancouver.csl")
+
+    def test_default_style_is_bundled_vancouver(self):
+        from md2all.convert import DEFAULT_CSL
+        assert DEFAULT_CSL.is_file()
+        assert "Vancouver" in DEFAULT_CSL.read_text(encoding="utf-8")

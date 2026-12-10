@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `--figure-height` (default 60 % of text height) caps images so figure and
   caption fit on one page; figure captions are set in a smaller font.
 
+- Citations: `[@key]` resolved with citeproc from `--bibliography FILE`, a
+  front-matter `bibliography:`, or a .bib next to the input (INPUT.bib,
+  INPUT_References.bib, references.bib, or the only .bib in the folder).
+  Default style is Vancouver (NLM citation-sequence, `assets/vancouver.csl`,
+  CC BY-SA 3.0, from zotero.org/styles/vancouver); override with `--csl`,
+  disable with `--no-citeproc`. Same style in PDF and docx.
+
 ### Fixed
 - Builds with pandoc 3.13: deferred `\hypersetup`, `--syntax-highlighting`,
   and an ignored `alt` key for graphicx versions before 2024.

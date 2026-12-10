@@ -14,6 +14,13 @@ Requires `pandoc` and a TeX distribution providing `xelatex` on PATH.
 Pass `-o OUT.docx` (or `--to docx`) for a Word document instead; that needs
 only pandoc (plus Chrome, pdfcrop and pdftoppm when the file has Mermaid).
 
+Citations: `[@key]` citations are resolved with pandoc's citeproc when a
+bibliography is found -- `--bibliography FILE` (repeatable), a `bibliography:`
+key in the front matter, or, if the text cites anything, a .bib file next to
+the input: INPUT.bib, INPUT_References.bib, references.bib, or the only .bib
+in the folder. `--csl STYLE.csl` picks a citation style (default:
+Vancouver, numbered [1], bundled in assets/vancouver.csl); `--no-citeproc` turns this off.
+
 Self-labelled captions: when captions already start with "Figure N" /
 "Table N" (as hand-numbered reports do), the automatic LaTeX label is
 switched off for that kind, so the PDF never shows "Figure 1: Figure 1. ...".
@@ -41,6 +48,9 @@ PACKAGE_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = PACKAGE_DIR.parent.parent / "assets"
 PREAMBLE = ASSETS_DIR / "preamble.tex"
 FIGURE_HEIGHT_FILTER = ASSETS_DIR / "figure_height.lua"
+# NLM/Vancouver (Citing Medicine 2nd ed., citation-sequence), CC BY-SA 3.0,
+# from https://www.zotero.org/styles/vancouver (retrieved 2026-12-10).
+DEFAULT_CSL = ASSETS_DIR / "vancouver.csl"
 OUTPUT_FORMATS = ("pdf", "docx")
 # Default image height cap in the PDF, as percent of the text height, so that a
 # figure and its caption fit on one page. Override per image with {height=...}.
@@ -48,6 +58,11 @@ DEFAULT_FIGURE_HEIGHT = 60
 
 # Captions that carry their own number, e.g. "![**Figure 3.** ...](f.png)" or
 # ": Table 2. ..." / "Table: Table 2. ...". Bold/italic markers are allowed.
+# Pandoc citation, e.g. [@irena2025] or @irena2025; not e-mail addresses.
+CITATION_RE = re.compile(r"(?:^|[\s\[(;-])@[A-Za-z0-9_][\w:.#$%&+?<>~/-]*")
+FRONT_MATTER_BIB_RE = re.compile(r"\A---\s*\n.*?^(?:bibliography|references)\s*:.*?^(?:---|\.\.\.)\s*$",
+                                 re.DOTALL | re.MULTILINE)
+
 # An optional leading anchor ([]{#id}, after normalize_html_anchors) is skipped.
 _LEAD_ANCHOR = r"(?:\[\]\{#[^}]*\}\s*)?"
 SELF_LABELLED_FIGURE_RE = re.compile(r"^!\[\s*" + _LEAD_ANCHOR + r"[*_]*\s*Fig(?:ure)?\.?\s*\d", re.MULTILINE | re.IGNORECASE)
@@ -297,6 +312,23 @@ def normalize_html_anchors(text: str) -> str:
     return HTML_ANCHOR_RE.sub(lambda m: f"[]{{#{m.group(1)}}}", text)
 
 
+def find_bibliography(input_path: Path, text: str) -> list[Path]:
+    """Bibliography next to the input, used only when the text cites something.
+
+    Search order: INPUT.bib, INPUT_References.bib, references.bib, then the
+    only .bib file in the folder. Returns [] when nothing matches or when the
+    front matter already names a bibliography (pandoc reads that itself).
+    """
+    if FRONT_MATTER_BIB_RE.search(text) or not CITATION_RE.search(text):
+        return []
+    folder, stem = input_path.parent, input_path.stem
+    for name in (f"{stem}.bib", f"{stem}_References.bib", "references.bib"):
+        if (folder / name).is_file():
+            return [folder / name]
+    candidates = sorted(folder.glob("*.bib"))
+    return candidates if len(candidates) == 1 else []
+
+
 def self_labelled_kinds(text: str) -> set[str]:
     """Float kinds ('figure', 'table') whose captions already carry a number."""
     kinds = set()
@@ -329,6 +361,9 @@ def build_pandoc_command(
     fmt: str = "pdf",
     extra_headers: list[Path] | None = None,
     figure_height: int = DEFAULT_FIGURE_HEIGHT,
+    bibliography: list[Path] | None = None,
+    csl: Path | None = None,
+    citeproc: bool = False,
 ) -> list[str]:
     cmd = [
         "pandoc",
@@ -368,6 +403,14 @@ def build_pandoc_command(
             "-V",
             "colorlinks=true",
         ]
+    if citeproc or bibliography:
+        cmd.append("--citeproc")
+        for bib in bibliography or []:
+            cmd += ["--bibliography", str(bib)]
+        if csl:
+            cmd += ["--csl", str(csl)]
+        # Clickable in-text citations that jump to the reference list.
+        cmd += ["-M", "link-citations=true"]
     if number_sections:
         cmd.append("--number-sections")
     if toc:
@@ -390,6 +433,9 @@ def convert(
     fontsize: str = "11pt",
     fmt: str | None = None,
     figure_height: int = DEFAULT_FIGURE_HEIGHT,
+    bibliography: list[Path] | None = None,
+    csl: Path | None = None,
+    citeproc: bool = True,
 ) -> Path:
     if fmt is None:
         suffix = output_path.suffix.lower().lstrip(".") if output_path else ""
@@ -417,6 +463,22 @@ def convert(
             body = remainder
             resolved_title = resolved_title or extracted_title
     body = normalize_html_anchors(body)
+    bibs: list[Path] = []
+    use_citeproc = False
+    if citeproc:
+        bibs = [Path(b).resolve() for b in bibliography or []] or find_bibliography(input_path, text)
+        for bib in bibs:
+            if not bib.is_file():
+                raise FileNotFoundError(bib)
+        use_citeproc = bool(bibs) or bool(FRONT_MATTER_BIB_RE.search(text))
+        if bibs:
+            print(f"md2all: citations from {', '.join(b.name for b in bibs)}", file=sys.stderr)
+    if csl is None and use_citeproc:
+        csl = DEFAULT_CSL
+    if csl is not None:
+        csl = Path(csl).resolve()
+        if not csl.is_file():
+            raise FileNotFoundError(csl)
     with tempfile.TemporaryDirectory(prefix="md2all_") as tmp:
         extra_headers = []
         label_header = caption_label_header(self_labelled_kinds(body))
@@ -435,6 +497,9 @@ def convert(
             fmt=fmt,
             extra_headers=extra_headers,
             figure_height=figure_height,
+            bibliography=bibs,
+            csl=csl,
+            citeproc=use_citeproc,
         )
         # Mermaid first, so the TeX fix-ups below never touch diagram source.
         body = replace_mermaid_blocks(body, Path(tmp), fmt=fmt)
@@ -470,6 +535,12 @@ def main(argv: list[str] | None = None) -> int:
         "--figure-height", type=int, default=DEFAULT_FIGURE_HEIGHT,
         help="PDF: max image height in percent of the text height (default: %(default)s)",
     )
+    parser.add_argument(
+        "--bibliography", action="append", type=Path, default=None, metavar="FILE",
+        help="Bibliography file (.bib, .json, .yaml); repeatable. Default: found next to INPUT",
+    )
+    parser.add_argument("--csl", type=Path, default=None, help="Citation style file (.csl); default: Vancouver")
+    parser.add_argument("--no-citeproc", action="store_true", help="Leave [@key] citations unresolved")
     args = parser.parse_args(argv)
 
     try:
@@ -485,6 +556,9 @@ def main(argv: list[str] | None = None) -> int:
             fontsize=args.fontsize,
             fmt=args.to,
             figure_height=args.figure_height,
+            bibliography=args.bibliography,
+            csl=args.csl,
+            citeproc=not args.no_citeproc,
         )
     except subprocess.CalledProcessError as exc:
         print(f"pandoc failed with exit code {exc.returncode}", file=sys.stderr)
