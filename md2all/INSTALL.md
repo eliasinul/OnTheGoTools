@@ -1,13 +1,13 @@
 # Installation Guide
 
-This document covers all methods to install and configure `md2pdf`.
+This document covers all methods to install and configure `md2all`.
 
 ## Quick Start (Recommended)
 
 The fastest way to get started:
 
 ```bash
-cd OnTheGoTools/md2pdf
+cd OnTheGoTools/md2all
 ./setup.sh
 ```
 
@@ -19,8 +19,8 @@ This automated script:
 
 **After running setup.sh:**
 ```bash
-md2pdf --help          # Verify installation
-md2pdf examples/example.md  # Try it out
+md2all --help          # Verify installation
+md2all examples/example.md  # Try it out
 ```
 
 ## System Dependencies
@@ -103,10 +103,10 @@ Once system dependencies are installed:
 
 ```bash
 # From repository root
-uv pip install -e OnTheGoTools/md2pdf
+uv pip install -e OnTheGoTools/md2all
 
 # Or from the package directory
-cd OnTheGoTools/md2pdf
+cd OnTheGoTools/md2all
 uv pip install -e .
 ```
 
@@ -114,19 +114,19 @@ uv pip install -e .
 
 ```bash
 # From repository root
-pip install -e OnTheGoTools/md2pdf
+pip install -e OnTheGoTools/md2all
 
 # Or from the package directory
-cd OnTheGoTools/md2pdf
+cd OnTheGoTools/md2all
 pip install -e .
 ```
 
 ### Method 3: Development Installation (with testing tools)
 
 ```bash
-uv pip install -e "OnTheGoTools/md2pdf[dev]"
+uv pip install -e "OnTheGoTools/md2all[dev]"
 # or
-pip install -e "OnTheGoTools/md2pdf[dev]"
+pip install -e "OnTheGoTools/md2all[dev]"
 ```
 
 This also installs pytest, black, and ruff for development.
@@ -137,10 +137,10 @@ After installation, verify everything works:
 
 ```bash
 # Check command is available
-md2pdf --help
+md2all --help
 
 # Try a test conversion
-md2pdf OnTheGoTools/md2pdf/examples/example.md -o /tmp/test.pdf
+md2all OnTheGoTools/md2all/examples/example.md -o /tmp/test.pdf
 
 # Check output
 ls -lh /tmp/test.pdf
@@ -150,7 +150,7 @@ If you get a "command not found" error, your Python scripts directory is not on 
 
 ```bash
 # Try the full Python module invocation
-python -m md2pdf.convert --help
+python -m md2all.convert --help
 ```
 
 To add Python scripts to your PATH:
@@ -181,7 +181,7 @@ uv pip install -e .
 **Benefits:**
 - Changes to Python code are immediately reflected
 - Ideal for development
-- Remove with: `uv pip uninstall md2pdf`
+- Remove with: `uv pip uninstall md2all`
 
 ### Development mode (with `[dev]`)
 
@@ -232,24 +232,24 @@ fc-list | grep -i dejavu
 # Linux: sudo apt install fonts-dejavu
 ```
 
-### "ModuleNotFoundError: No module named 'md2pdf'"
+### "ModuleNotFoundError: No module named 'md2all'"
 
 The package isn't installed correctly. Try:
 
 ```bash
-# From the md2pdf directory
+# From the md2all directory
 uv pip install -e .
 
 # Verify installation
-python -c "import md2pdf; print(md2pdf.__version__)"
+python -c "import md2all; print(md2all.__version__)"
 ```
 
-### "command not found: md2pdf"
+### "command not found: md2all"
 
 The package is installed but the command isn't on PATH. Use:
 
 ```bash
-python -m md2pdf.convert document.md
+python -m md2all.convert document.md
 # or find where it was installed
 which -a python
 python -m site --user-scripts
@@ -259,18 +259,18 @@ python -m site --user-scripts
 
 ```bash
 # Using uv
-uv pip uninstall md2pdf
+uv pip uninstall md2all
 
 # Using pip
-pip uninstall md2pdf
+pip uninstall md2all
 ```
 
 ## Development Setup
 
-For contributors wanting to modify `md2pdf`:
+For contributors wanting to modify `md2all`:
 
 ```bash
-cd OnTheGoTools/md2pdf
+cd OnTheGoTools/md2all
 
 # Install with dev dependencies
 uv pip install -e ".[dev]"

@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-10
+
+### Changed
+- Renamed the tool from `md2pdf` to `md2all` (folder, package, CLI). The
+  `md2pdf` command remains as an alias. Environment variables are now
+  `MD2ALL_CHROME` and `MD2ALL_MERMAID_JS`.
+
+### Added
+- Word output: `-o OUT.docx` or `--to docx`. Mermaid diagrams become PNG.
+- Empty HTML anchors (`<a id="sec-x"></a>`) are converted to pandoc ids, so
+  cross-references resolve in PDF and docx.
+- Captions that already start with "Figure N" / "Table N" switch off the
+  automatic LaTeX label, avoiding "Figure 1: Figure 1. ...".
+- `--figure-height` (default 60 % of text height) caps images so figure and
+  caption fit on one page; figure captions are set in a smaller font.
+
+### Fixed
+- Builds with pandoc 3.13: deferred `\hypersetup`, `--syntax-highlighting`,
+  and an ignored `alt` key for graphicx versions before 2024.
+- Documents with a `subtitle:` no longer loop ("TeX capacity exceeded").
+
 ## [0.1.0] - 2025-11-22
 
 ### Added

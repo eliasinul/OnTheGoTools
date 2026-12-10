@@ -5,7 +5,7 @@
 ### Quick Start
 
 ```bash
-cd OnTheGoTools/md2pdf
+cd OnTheGoTools/md2all
 ./setup.sh
 ```
 
@@ -27,7 +27,7 @@ cd OnTheGoTools/md2pdf
 
 3. **Verify:**
    ```bash
-   md2pdf --help
+   md2all --help
    pytest tests/
    ```
 
@@ -63,8 +63,8 @@ ruff check --fix src/ tests/
 ## Project Structure
 
 ```
-md2pdf/
-├── src/md2pdf/           # Main package
+md2all/
+├── src/md2all/           # Main package
 │   ├── __init__.py      # Package metadata
 │   └── convert.py       # CLI and conversion logic
 ├── assets/              # Non-code resources
@@ -83,7 +83,7 @@ md2pdf/
 
 ## Adding Features
 
-1. **Add code** to `src/md2pdf/`
+1. **Add code** to `src/md2all/`
 2. **Add tests** to `tests/`
 3. **Update docs** in README.md or docs/
 4. **Test locally:** `pytest`
@@ -94,7 +94,7 @@ md2pdf/
 
 Before creating a release:
 
-1. Update version in `src/md2pdf/__init__.py` and `pyproject.toml`
+1. Update version in `src/md2all/__init__.py` and `pyproject.toml`
 2. Update README.md with any new features
 3. Run full test suite: `pytest`
 4. Commit changes: `git commit -m "Release v0.x.x"`

@@ -1,11 +1,11 @@
-# md2pdf
+# md2all
 
 Convert a Markdown file into a print-ready PDF (pandoc + xelatex), tuned for
 the kind of math-heavy, table-heavy research notes used in research and scientific studies.
 
 ## Why use this instead of calling Pandoc directly?
 
-`md2pdf` is a small, opinionated wrapper around Pandoc and XeLaTeX, not a new
+`md2all` is a small, opinionated wrapper around Pandoc and XeLaTeX, not a new
 Markdown-to-PDF engine. You can run Pandoc directly for a one-off conversion;
 this tool exists to make the PDFs in this repository consistent and avoid
 repeating a long set of options and document-specific fixes every time.
@@ -17,7 +17,7 @@ becomes a title page, long inline code wraps, and a couple of TeX constructs
 that fail with this XeLaTeX setup are braced before compilation. The options
 let you override common choices when a document needs different output.
 
-For a basic PDF or a different layout, use Pandoc directly. Use `md2pdf` when
+For a basic PDF or a different layout, use Pandoc directly. Use `md2all` when
 you want a repeatable, print-ready result with the repository's research-note
 defaults.
 
@@ -25,18 +25,18 @@ defaults.
 
 ### Quick Start (Automated)
 
-The easiest way to set up `md2pdf` is to run the setup script, which will:
+The easiest way to set up `md2all` is to run the setup script, which will:
 1. Check that system dependencies (pandoc, xelatex, fonts) are installed
-2. Install `md2pdf` as a command-line tool
+2. Install `md2all` as a command-line tool
 3. Verify everything works
 
 ```bash
-cd OnTheGoTools/md2pdf
+cd OnTheGoTools/md2all
 chmod +x setup.sh
 ./setup.sh
 ```
 
-This creates a sandboxed environment and makes `md2pdf` available as a command.
+This creates a sandboxed environment and makes `md2all` available as a command.
 
 ### Manual Installation
 
@@ -57,28 +57,28 @@ This creates a sandboxed environment and makes `md2pdf` available as a command.
   - macOS: https://dejavu-fonts.github.io/
   - Windows: https://dejavu-fonts.github.io/
 
-**Step 2: Install md2pdf package**
+**Step 2: Install md2all package**
 
-From the repository root or the `OnTheGoTools/md2pdf` directory:
+From the repository root or the `OnTheGoTools/md2all` directory:
 
 ```bash
 # Using uv (RESource convention)
-uv pip install -e OnTheGoTools/md2pdf
+uv pip install -e OnTheGoTools/md2all
 
 # Or using pip directly
-pip install -e OnTheGoTools/md2pdf
+pip install -e OnTheGoTools/md2all
 ```
 
 **Step 3: Verify installation**
 
 ```bash
-md2pdf --help
+md2all --help
 ```
 
 You should see the help text. If you get a "command not found" error, your
 Python scripts directory is not on PATH. Use the full path instead:
 ```bash
-python -m md2pdf.convert --help
+python -m md2all.convert --help
 ```
 
 ## Usage
@@ -88,7 +88,7 @@ python -m md2pdf.convert --help
 Once installed, convert a Markdown file to PDF:
 
 ```bash
-md2pdf path/to/document.md
+md2all path/to/document.md
 # → creates path/to/document.pdf
 ```
 
@@ -96,19 +96,19 @@ md2pdf path/to/document.md
 
 ```bash
 # Save to a different location
-md2pdf path/to/document.md -o output/report.pdf
+md2all path/to/document.md -o output/report.pdf
 
 # Omit table of contents
-md2pdf path/to/document.md --no-toc
+md2all path/to/document.md --no-toc
 
 # Override title and auto-number sections
-md2pdf path/to/document.md --title "My Report" --number-sections
+md2all path/to/document.md --title "My Report" --number-sections
 
 # Customize margins and font size
-md2pdf path/to/document.md --margin 0.75in --fontsize 10pt
+md2all path/to/document.md --margin 0.75in --fontsize 10pt
 
 # Keep leading heading as a numbered section (don't promote to title page)
-md2pdf path/to/document.md --keep-h1
+md2all path/to/document.md --keep-h1
 ```
 
 ### Options
@@ -126,13 +126,13 @@ md2pdf path/to/document.md --keep-h1
 
 ```bash
 # Convert notebook.md with custom output location
-md2pdf notebooks/my-analysis.md -o results/my-analysis.pdf
+md2all notebooks/my-analysis.md -o results/my-analysis.pdf
 
 # Convert without table of contents and with smaller margins
-md2pdf research/notes.md --no-toc --margin 0.75in
+md2all research/notes.md --no-toc --margin 0.75in
 
 # Override title and auto-number sections
-md2pdf doc.md --title "Research Report" --number-sections
+md2all doc.md --title "Research Report" --number-sections
 ```
 
 ### Without Installing (Direct Script Use)
@@ -140,8 +140,8 @@ md2pdf doc.md --title "Research Report" --number-sections
 If you prefer not to install globally, you can run the script directly:
 
 ```bash
-python OnTheGoTools/md2pdf/convert.py path/to/document.md
-python OnTheGoTools/md2pdf/convert.py path/to/document.md -o output/report.pdf --no-toc
+python OnTheGoTools/md2all/convert.py path/to/document.md
+python OnTheGoTools/md2all/convert.py path/to/document.md -o output/report.pdf --no-toc
 ```
 
 
@@ -191,13 +191,13 @@ All of these are automatically checked by the setup script:
 
 ### Python Requirements
 
-- Python 3.9+ (no additional packages required; `md2pdf` only wraps existing tools)
+- Python 3.9+ (no additional packages required; `md2all` only wraps existing tools)
 
 ## Project Structure
 
 ```
-md2pdf/
-├── src/md2pdf/              # Main package source code
+md2all/
+├── src/md2all/              # Main package source code
 │   ├── __init__.py         # Package metadata and version
 │   └── convert.py          # Core conversion logic and CLI
 ├── assets/                 # Non-code resources
@@ -224,17 +224,17 @@ md2pdf/
 
 ### Key Entry Points
 
-- **[src/md2pdf/convert.py](/local-scratch/localhome/mei3/eliasinul/work/RESource/OnTheGoTools/md2pdf/src/md2pdf/convert.py)** — Main conversion module with CLI and `convert()` API
-- **[setup.sh](/local-scratch/localhome/mei3/eliasinul/work/RESource/OnTheGoTools/md2pdf/setup.sh)** — Run this to install and verify dependencies
-- **[Makefile](/local-scratch/localhome/mei3/eliasinul/work/RESource/OnTheGoTools/md2pdf/Makefile)** — Run `make help` for common tasks
+- **[src/md2all/convert.py](/local-scratch/localhome/mei3/eliasinul/work/RESource/OnTheGoTools/md2all/src/md2all/convert.py)** — Main conversion module with CLI and `convert()` API
+- **[setup.sh](/local-scratch/localhome/mei3/eliasinul/work/RESource/OnTheGoTools/md2all/setup.sh)** — Run this to install and verify dependencies
+- **[Makefile](/local-scratch/localhome/mei3/eliasinul/work/RESource/OnTheGoTools/md2all/Makefile)** — Run `make help` for common tasks
 
 ### Documentation Files
 
-- **[README.md](/local-scratch/localhome/mei3/eliasinul/work/RESource/OnTheGoTools/md2pdf/README.md)** — User guide (this file)
-- **[docs/DEVELOPMENT.md](/local-scratch/localhome/mei3/eliasinul/work/RESource/OnTheGoTools/md2pdf/docs/DEVELOPMENT.md)** — Developer setup and workflow
-- **[docs/ARCHITECTURE.md](/local-scratch/localhome/mei3/eliasinul/work/RESource/OnTheGoTools/md2pdf/docs/ARCHITECTURE.md)** — Technical design and internals
-- **[docs/CHANGELOG.md](/local-scratch/localhome/mei3/eliasinul/work/RESource/OnTheGoTools/md2pdf/docs/CHANGELOG.md)** — Version history
+- **[README.md](/local-scratch/localhome/mei3/eliasinul/work/RESource/OnTheGoTools/md2all/README.md)** — User guide (this file)
+- **[docs/DEVELOPMENT.md](/local-scratch/localhome/mei3/eliasinul/work/RESource/OnTheGoTools/md2all/docs/DEVELOPMENT.md)** — Developer setup and workflow
+- **[docs/ARCHITECTURE.md](/local-scratch/localhome/mei3/eliasinul/work/RESource/OnTheGoTools/md2all/docs/ARCHITECTURE.md)** — Technical design and internals
+- **[docs/CHANGELOG.md](/local-scratch/localhome/mei3/eliasinul/work/RESource/OnTheGoTools/md2all/docs/CHANGELOG.md)** — Version history
 
 ### Example Usage
 
-See [examples/](/local-scratch/localhome/mei3/eliasinul/work/RESource/OnTheGoTools/md2pdf/examples/) for sample Markdown files and how to convert them.
+See [examples/](/local-scratch/localhome/mei3/eliasinul/work/RESource/OnTheGoTools/md2all/examples/) for sample Markdown files and how to convert them.

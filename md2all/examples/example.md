@@ -2,7 +2,7 @@
 
 ## 1. Introduction
 
-This is an example of a research note that can be converted to PDF using `md2pdf`.
+This is an example of a research note that can be converted to PDF using `md2all`.
 The document demonstrates various formatting options supported by the tool.
 
 ### 1.1 Key Features
@@ -64,5 +64,5 @@ def convert_markdown_to_pdf(input_path, output_path=None):
 
 ## Conclusion
 
-This example demonstrates the capabilities of `md2pdf`. For more information,
+This example demonstrates the capabilities of `md2all`. For more information,
 see the [README](../README.md) or [Documentation](../docs/DEVELOPMENT.md).

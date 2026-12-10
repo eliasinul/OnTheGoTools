@@ -1,5 +1,5 @@
 ================================================================================
-                          md2pdf PROJECT MANIFEST
+                          md2all PROJECT MANIFEST
                       Complete File Inventory and Overview
 ================================================================================
 
@@ -11,8 +11,8 @@ Status: Production-Ready
 PROJECT STRUCTURE
 ================================================================================
 
-md2pdf/
-├── src/md2pdf/              Python package (importable)
+md2all/
+├── src/md2all/              Python package (importable)
 ├── tests/                   Test suite
 ├── docs/                    Developer documentation
 ├── assets/                  Non-code resources (LaTeX templates)
@@ -24,12 +24,12 @@ md2pdf/
 FILE INVENTORY
 ================================================================================
 
-📦 PYTHON PACKAGE (src/md2pdf/)
+📦 PYTHON PACKAGE (src/md2all/)
 ────────────────────────────────────────────────────────────────────────────
-  src/md2pdf/__init__.py        Package initialization (version, metadata)
+  src/md2all/__init__.py        Package initialization (version, metadata)
                                  ~20 lines
                                  
-  src/md2pdf/convert.py          Main module (CLI + API)
+  src/md2all/convert.py          Main module (CLI + API)
                                  ~230 lines
                                  Functions:
                                    - extract_title()
@@ -268,7 +268,7 @@ IMPORT DEPENDENCIES:
   ├─ setup.sh ──┬─────┤─ pyproject.toml       ├─ pytest.ini
   │             └─────┤─ requirements.txt     ├─ .ruff.toml
   │                   └─ INSTALL.md           ├─ Makefile
-  └─ md2pdf ────────────┤─ src/md2pdf/        ├─ docs/
+  └─ md2all ────────────┤─ src/md2all/        ├─ docs/
      (command)          └─ assets/preamble.tex ├─ tests/
                                                └─ examples/
 
@@ -283,7 +283,7 @@ DATA FLOW:
       │
       ├─ examples/example.md ────── Sample Input
       │
-      └─ src/md2pdf/convert.py ──── Processing
+      └─ src/md2all/convert.py ──── Processing
           ├─ extract_title()
           ├─ preprocess_text()
           ├─ brace_macros()
@@ -308,7 +308,7 @@ Developer Setup:           docs/DEVELOPMENT.md
 Technical Details:         docs/ARCHITECTURE.md
 Examples:                  examples/example.md
 Tests:                     tests/test_convert.py
-API Reference:             src/md2pdf/convert.py
+API Reference:             src/md2all/convert.py
 Version History:           docs/CHANGELOG.md
 Complete Navigation:       INDEX.md
 
@@ -341,7 +341,7 @@ Asset Files:
 MAINTENANCE & UPDATES
 ================================================================================
 
-Version Information:        See src/md2pdf/__init__.py
+Version Information:        See src/md2all/__init__.py
 Changelog:                  docs/CHANGELOG.md
 Release Process:            docs/DEVELOPMENT.md > "Building and Distribution"
 Bug Reports:               Include output from: ./setup.sh --system-only
@@ -363,10 +363,10 @@ Dev Dependencies:          pytest, black, ruff (optional)
 DISTRIBUTION INFORMATION
 ================================================================================
 
-Package Name:              md2pdf
+Package Name:              md2all
 Distribution Name:         deltae-resource (PyPI)
-Console Command:           md2pdf
-Entry Point:               md2pdf = "md2pdf.convert:cli"
+Console Command:           md2all
+Entry Point:               md2all = "md2all.convert:cli"
 Installation Method:       pip, uv, or ./setup.sh
 Source Layout:             src/ (setuptools src-layout)
 Package Data:              assets/preamble.tex (included)

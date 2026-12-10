@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Convert a Markdown file to a print-ready PDF via pandoc + xelatex.
+"""Convert a Markdown file to a print-ready PDF (pandoc + xelatex) or Word docx.
 
 Usage:
-    python tools/md2pdf/convert.py INPUT.md [-o OUTPUT.pdf] [--no-toc] [--title TITLE]
+    md2all INPUT.md [-o OUTPUT.pdf|OUTPUT.docx] [--to pdf|docx] [--no-toc] [--title TITLE]
 
 A leading "# Title" line is promoted to the document title page (not left as
 a numbered "1 Title" section) unless --title overrides it or --keep-h1 is
@@ -11,10 +11,17 @@ number their own "## 1. ..." headings by hand; pass --number-sections for
 docs that don't.
 
 Requires `pandoc` and a TeX distribution providing `xelatex` on PATH.
+Pass `-o OUT.docx` (or `--to docx`) for a Word document instead; that needs
+only pandoc (plus Chrome, pdfcrop and pdftoppm when the file has Mermaid).
+
+Self-labelled captions: when captions already start with "Figure N" /
+"Table N" (as hand-numbered reports do), the automatic LaTeX label is
+switched off for that kind, so the PDF never shows "Figure 1: Figure 1. ...".
+pandoc's docx writer adds no caption numbers by default, so docx is unaffected.
 
 ```mermaid blocks are rendered to vector PDF via headless Chrome + mermaid.js
-(downloaded once to ~/.cache/md2pdf; override with $MD2PDF_MERMAID_JS) and
-cropped with `pdfcrop`. Set $MD2PDF_CHROME to pick a browser binary.
+(downloaded once to ~/.cache/md2all; override with $MD2ALL_MERMAID_JS) and
+cropped with `pdfcrop`. Set $MD2ALL_CHROME to pick a browser binary.
 """
 from __future__ import annotations
 
@@ -31,7 +38,22 @@ import urllib.request
 from pathlib import Path
 
 PACKAGE_DIR = Path(__file__).resolve().parent
-PREAMBLE = PACKAGE_DIR.parent.parent / "assets" / "preamble.tex"
+ASSETS_DIR = PACKAGE_DIR.parent.parent / "assets"
+PREAMBLE = ASSETS_DIR / "preamble.tex"
+FIGURE_HEIGHT_FILTER = ASSETS_DIR / "figure_height.lua"
+OUTPUT_FORMATS = ("pdf", "docx")
+# Default image height cap in the PDF, as percent of the text height, so that a
+# figure and its caption fit on one page. Override per image with {height=...}.
+DEFAULT_FIGURE_HEIGHT = 60
+
+# Captions that carry their own number, e.g. "![**Figure 3.** ...](f.png)" or
+# ": Table 2. ..." / "Table: Table 2. ...". Bold/italic markers are allowed.
+# An optional leading anchor ([]{#id}, after normalize_html_anchors) is skipped.
+_LEAD_ANCHOR = r"(?:\[\]\{#[^}]*\}\s*)?"
+SELF_LABELLED_FIGURE_RE = re.compile(r"^!\[\s*" + _LEAD_ANCHOR + r"[*_]*\s*Fig(?:ure)?\.?\s*\d", re.MULTILINE | re.IGNORECASE)
+SELF_LABELLED_TABLE_RE = re.compile(
+    r"^(?:Table)?:[ \t]+" + _LEAD_ANCHOR + r"[*_]*\s*Table\s+\d", re.MULTILINE | re.IGNORECASE
+)
 
 LEADING_H1_RE = re.compile(r"\A\s*# (.+?)\s*\n")
 
@@ -146,7 +168,7 @@ MERMAID_HTML = """<!doctype html>
 
 
 def find_chrome() -> str | None:
-    override = os.environ.get("MD2PDF_CHROME")
+    override = os.environ.get("MD2ALL_CHROME")
     if override:
         return override
     for name in CHROME_CANDIDATES:
@@ -157,15 +179,15 @@ def find_chrome() -> str | None:
 
 
 def mermaid_js_path() -> Path:
-    """Local mermaid.min.js: $MD2PDF_MERMAID_JS, else a cached download."""
-    override = os.environ.get("MD2PDF_MERMAID_JS")
+    """Local mermaid.min.js: $MD2ALL_MERMAID_JS, else a cached download."""
+    override = os.environ.get("MD2ALL_MERMAID_JS")
     if override:
         return Path(override)
-    cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "md2pdf"
+    cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "md2all"
     path = cache / f"mermaid-{MERMAID_VERSION}.min.js"
     if not path.is_file():
         cache.mkdir(parents=True, exist_ok=True)
-        print(f"md2pdf: downloading mermaid {MERMAID_VERSION} (one-time) ...", file=sys.stderr)
+        print(f"md2all: downloading mermaid {MERMAID_VERSION} (one-time) ...", file=sys.stderr)
         with urllib.request.urlopen(MERMAID_URL, timeout=60) as resp:
             data = resp.read()
         tmp = path.with_suffix(".part")
@@ -214,14 +236,25 @@ def mermaid_latex(pdf: Path, attrs: str = "") -> str:
     )
 
 
-def replace_mermaid_blocks(text: str, workdir: Path) -> str:
-    """Swap every ```mermaid fenced block for a rendered PDF image."""
+def mermaid_markdown(pdf: Path, attrs: str = "") -> str:
+    """Markdown image of a rendered diagram as PNG (for docx output)."""
+    if shutil.which("pdftoppm") is None:
+        raise RuntimeError("Mermaid block found but pdftoppm (poppler) is not on PATH")
+    png_stem = pdf.with_suffix("")
+    subprocess.run(["pdftoppm", "-png", "-r", "200", "-singlefile", str(pdf), str(png_stem)],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    width = dict(MERMAID_ATTR_RE.findall(attrs)).get("width", "100%")
+    return f"\n![]({png_stem.with_suffix('.png').as_posix()}){{width={width}}}\n"
+
+
+def replace_mermaid_blocks(text: str, workdir: Path, fmt: str = "pdf") -> str:
+    """Swap every ```mermaid fenced block for a rendered image (PDF or PNG)."""
     blocks = list(MERMAID_BLOCK_RE.finditer(text))
     if not blocks:
         return text
     chrome = find_chrome()
     if chrome is None:
-        raise RuntimeError("Mermaid block found but no Chrome/Chromium on PATH (set MD2PDF_CHROME)")
+        raise RuntimeError("Mermaid block found but no Chrome/Chromium on PATH (set MD2ALL_CHROME)")
     if shutil.which("pdfcrop") is None:
         raise RuntimeError("Mermaid block found but pdfcrop is not on PATH (ships with TeX Live)")
     js = mermaid_js_path()
@@ -231,9 +264,57 @@ def replace_mermaid_blocks(text: str, workdir: Path) -> str:
         digest = hashlib.sha1(code.encode("utf-8")).hexdigest()[:10]
         pdf = workdir / f"mermaid_{next(counter):02d}_{digest}.pdf"
         render_mermaid(code, pdf, chrome=chrome, js=js)
-        return mermaid_latex(pdf, match.group("attrs") or "")
+        attrs = match.group("attrs") or ""
+        return mermaid_markdown(pdf, attrs) if fmt == "docx" else mermaid_latex(pdf, attrs)
 
     return MERMAID_BLOCK_RE.sub(_sub, text)
+
+
+# Empty HTML anchors used as link targets, e.g. `## 2. Method <a id="sec-method"></a>`.
+# pandoc drops raw HTML in LaTeX and docx output, so links to them dangle.
+HTML_ANCHOR_RE = re.compile(r"""<a\s+(?:id|name)\s*=\s*["']([^"']+)["']\s*>\s*</a>""")
+HEADING_ANCHOR_RE = re.compile(
+    r"""^(?P<head>#{1,6}[ \t].*?)[ \t]*<a\s+(?:id|name)\s*=\s*["'](?P<id>[^"']+)["']\s*>\s*</a>[ \t]*$""",
+    re.MULTILINE,
+)
+
+
+def normalize_html_anchors(text: str) -> str:
+    """Turn empty HTML anchors into pandoc ids so cross-references resolve.
+
+    A trailing anchor on a heading becomes the heading id (`# T {#id}`); any
+    other anchor becomes an empty span `[]{#id}` (LaTeX label / docx bookmark).
+    Headings that already carry `{...}` attributes keep them; the anchor then
+    becomes a span.
+    """
+    def _heading(match: re.Match) -> str:
+        head = match.group("head")
+        if head.rstrip().endswith("}"):
+            return f"{head} []{{#{match.group('id')}}}"
+        return f"{head} {{#{match.group('id')}}}"
+
+    text = HEADING_ANCHOR_RE.sub(_heading, text)
+    return HTML_ANCHOR_RE.sub(lambda m: f"[]{{#{m.group(1)}}}", text)
+
+
+def self_labelled_kinds(text: str) -> set[str]:
+    """Float kinds ('figure', 'table') whose captions already carry a number."""
+    kinds = set()
+    if SELF_LABELLED_FIGURE_RE.search(text):
+        kinds.add("figure")
+    if SELF_LABELLED_TABLE_RE.search(text):
+        kinds.add("table")
+    return kinds
+
+
+def caption_label_header(kinds: set[str]) -> str:
+    """LaTeX that drops the automatic "Figure N:" label for self-labelled kinds.
+
+    Only the visible label goes; numbering, \\label and cross-references stay.
+    """
+    return "".join(
+        f"\\captionsetup[{kind}]{{labelformat=empty}}\n" for kind in sorted(kinds)
+    )
 
 
 def build_pandoc_command(
@@ -245,6 +326,9 @@ def build_pandoc_command(
     highlight_style: str,
     margin: str,
     fontsize: str,
+    fmt: str = "pdf",
+    extra_headers: list[Path] | None = None,
+    figure_height: int = DEFAULT_FIGURE_HEIGHT,
 ) -> list[str]:
     cmd = [
         "pandoc",
@@ -252,27 +336,38 @@ def build_pandoc_command(
         "markdown",
         "-o",
         str(output_path),
-        "--pdf-engine=xelatex",
         "--standalone",
         "--syntax-highlighting",
         highlight_style,
-        "--include-in-header",
-        str(PREAMBLE),
-        "-V",
-        f"geometry:margin={margin}",
-        "-V",
-        f"fontsize={fontsize}",
-        "-V",
-        "mainfont=DejaVu Serif",
-        "-V",
-        "sansfont=DejaVu Sans",
-        "-V",
-        "monofont=DejaVu Sans Mono",
-        "-V",
-        "linkcolor=blue",
-        "-V",
-        "colorlinks=true",
     ]
+    if fmt == "pdf":
+        cmd += [
+            "--pdf-engine=xelatex",
+            "--include-in-header",
+            str(PREAMBLE),
+        ]
+        for header in extra_headers or []:
+            cmd += ["--include-in-header", str(header)]
+        cmd += [
+            "--lua-filter",
+            str(FIGURE_HEIGHT_FILTER),
+            "-M",
+            f"md2all-figure-height={figure_height}%",
+            "-V",
+            f"geometry:margin={margin}",
+            "-V",
+            f"fontsize={fontsize}",
+            "-V",
+            "mainfont=DejaVu Serif",
+            "-V",
+            "sansfont=DejaVu Sans",
+            "-V",
+            "monofont=DejaVu Sans Mono",
+            "-V",
+            "linkcolor=blue",
+            "-V",
+            "colorlinks=true",
+        ]
     if number_sections:
         cmd.append("--number-sections")
     if toc:
@@ -293,17 +388,24 @@ def convert(
     highlight_style: str = "tango",
     margin: str = "1in",
     fontsize: str = "11pt",
+    fmt: str | None = None,
+    figure_height: int = DEFAULT_FIGURE_HEIGHT,
 ) -> Path:
+    if fmt is None:
+        suffix = output_path.suffix.lower().lstrip(".") if output_path else ""
+        fmt = suffix if suffix in OUTPUT_FORMATS else "pdf"
+    if fmt not in OUTPUT_FORMATS:
+        raise RuntimeError(f"unsupported output format {fmt!r} (choose from {OUTPUT_FORMATS})")
     if shutil.which("pandoc") is None:
         raise RuntimeError("pandoc not found on PATH")
-    if shutil.which("xelatex") is None:
+    if fmt == "pdf" and shutil.which("xelatex") is None:
         raise RuntimeError("xelatex not found on PATH (install a TeX distribution)")
 
     input_path = input_path.resolve()
     if not input_path.is_file():
         raise FileNotFoundError(input_path)
 
-    output_path = (output_path or input_path.with_suffix(".pdf")).resolve()
+    output_path = (output_path or input_path.with_suffix(f".{fmt}")).resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     text = input_path.read_text(encoding="utf-8")
@@ -314,18 +416,28 @@ def convert(
         if extracted_title:
             body = remainder
             resolved_title = resolved_title or extracted_title
-    cmd = build_pandoc_command(
-        output_path,
-        title=resolved_title,
-        toc=toc,
-        number_sections=number_sections,
-        highlight_style=highlight_style,
-        margin=margin,
-        fontsize=fontsize,
-    )
-    with tempfile.TemporaryDirectory(prefix="md2pdf_") as tmp:
+    body = normalize_html_anchors(body)
+    with tempfile.TemporaryDirectory(prefix="md2all_") as tmp:
+        extra_headers = []
+        label_header = caption_label_header(self_labelled_kinds(body))
+        if fmt == "pdf" and label_header:
+            header = Path(tmp) / "caption_labels.tex"
+            header.write_text(label_header, encoding="utf-8")
+            extra_headers.append(header)
+        cmd = build_pandoc_command(
+            output_path,
+            title=resolved_title,
+            toc=toc,
+            number_sections=number_sections,
+            highlight_style=highlight_style,
+            margin=margin,
+            fontsize=fontsize,
+            fmt=fmt,
+            extra_headers=extra_headers,
+            figure_height=figure_height,
+        )
         # Mermaid first, so the TeX fix-ups below never touch diagram source.
-        body = replace_mermaid_blocks(body, Path(tmp))
+        body = replace_mermaid_blocks(body, Path(tmp), fmt=fmt)
         body = brace_bare_over_under(body)
         body = brace_subscript_macro(body)
         body = escape_math_specials(body)
@@ -336,7 +448,7 @@ def convert(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="Markdown file to convert")
-    parser.add_argument("-o", "--output", type=Path, default=None, help="Output PDF path")
+    parser.add_argument("-o", "--output", type=Path, default=None, help="Output path (.pdf or .docx)")
     parser.add_argument("--title", default=None, help="Override document title")
     parser.add_argument(
         "--keep-h1",
@@ -350,6 +462,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--highlight-style", default="tango", help="Pandoc code highlight style")
     parser.add_argument("--margin", default="1in", help="Page margin (e.g. 1in, 2.5cm)")
     parser.add_argument("--fontsize", default="11pt", help="Base font size (e.g. 10pt, 11pt, 12pt)")
+    parser.add_argument(
+        "--to", choices=OUTPUT_FORMATS, default=None,
+        help="Output format (default: from -o suffix, else pdf)",
+    )
+    parser.add_argument(
+        "--figure-height", type=int, default=DEFAULT_FIGURE_HEIGHT,
+        help="PDF: max image height in percent of the text height (default: %(default)s)",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -363,6 +483,8 @@ def main(argv: list[str] | None = None) -> int:
             highlight_style=args.highlight_style,
             margin=args.margin,
             fontsize=args.fontsize,
+            fmt=args.to,
+            figure_height=args.figure_height,
         )
     except subprocess.CalledProcessError as exc:
         print(f"pandoc failed with exit code {exc.returncode}", file=sys.stderr)

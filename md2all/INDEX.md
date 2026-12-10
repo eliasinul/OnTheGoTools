@@ -1,4 +1,4 @@
-# md2pdf Documentation Index
+# md2all Documentation Index
 
 A comprehensive Python package for converting Markdown to print-ready PDF.
 
@@ -13,7 +13,7 @@ A comprehensive Python package for converting Markdown to print-ready PDF.
 1. [STRUCTURE.md](STRUCTURE.md) ← Project organization
 2. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) ← Setup and contributing
 3. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ← Technical details
-4. [src/md2pdf/convert.py](src/md2pdf/convert.py) ← Source code
+4. [src/md2all/convert.py](src/md2all/convert.py) ← Source code
 
 ### 🏢 **For System Administrators**
 1. [INSTALL.md](INSTALL.md) ← Detailed system setup
@@ -50,7 +50,7 @@ A comprehensive Python package for converting Markdown to print-ready PDF.
 ## 🗂️ Directory Guide
 
 ### Source Code
-- **[src/md2pdf/](src/md2pdf/)** — Python package
+- **[src/md2all/](src/md2all/)** — Python package
   - `__init__.py` — Version and package metadata
   - `convert.py` — Main module with CLI and conversion logic
 
@@ -86,8 +86,8 @@ uv pip install -e .          # Manual with uv
 
 ### Usage
 ```bash
-md2pdf document.md           # Convert markdown to PDF
-md2pdf --help               # See all options
+md2all document.md           # Convert markdown to PDF
+md2all --help               # See all options
 ```
 
 ### Development
@@ -153,7 +153,7 @@ make lint                    # Check style
 - **Want full details?** See [README.md](README.md)
 - **Having problems?** Check [INSTALL.md](INSTALL.md)
 - **Contributing code?** See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
-- **Need API reference?** Look at [src/md2pdf/convert.py](src/md2pdf/convert.py)
+- **Need API reference?** Look at [src/md2all/convert.py](src/md2all/convert.py)
 - **Learning the design?** Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ---
@@ -171,7 +171,7 @@ make lint                    # Check style
 
 ---
 
-## ✨ What md2pdf Does
+## ✨ What md2all Does
 
 Converts Markdown research notes to beautifully formatted print-ready PDFs with:
 - ✓ Professional styling and fonts

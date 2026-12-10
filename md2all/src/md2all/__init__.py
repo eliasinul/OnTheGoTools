@@ -1,4 +1,4 @@
-"""md2pdf: Convert Markdown to print-ready PDF with consistent styling.
+"""md2all: Convert Markdown to print-ready PDF with consistent styling.
 
 A lightweight wrapper around Pandoc and XeLaTeX for converting Markdown
 research notes to beautifully formatted PDFs with print-ready styling.

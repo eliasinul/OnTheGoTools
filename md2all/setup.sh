@@ -1,5 +1,5 @@
 #!/bin/bash
-# Setup md2pdf for development or use
+# Setup md2all for development or use
 # 
 # Usage:
 #   ./setup.sh                  # Install in editable mode (development)
@@ -14,7 +14,7 @@ if [[ "$1" == "--system-only" ]]; then
     SYSTEM_ONLY=true
 fi
 
-echo "=== md2pdf Setup ==="
+echo "=== md2all Setup ==="
 echo ""
 
 # Check system dependencies
@@ -73,8 +73,8 @@ fi
 echo ""
 echo "✓ Setup complete!"
 echo ""
-echo "You can now use md2pdf:"
-echo "  md2pdf path/to/document.md"
-echo "  md2pdf path/to/document.md -o output.pdf --no-toc"
+echo "You can now use md2all:"
+echo "  md2all path/to/document.md"
+echo "  md2all path/to/document.md -o output.pdf --no-toc"
 echo ""
-echo "For more options: md2pdf --help"
+echo "For more options: md2all --help"

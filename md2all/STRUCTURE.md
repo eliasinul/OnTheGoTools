@@ -1,14 +1,14 @@
-# md2pdf Project Structure
+# md2all Project Structure
 
 ## Overview
 
-`md2pdf` is organized with a standard Python package layout for easy distribution and development.
+`md2all` is organized with a standard Python package layout for easy distribution and development.
 
 ## Directory Layout
 
 ```
-md2pdf/
-├── src/md2pdf/              # Main package source (src layout)
+md2all/
+├── src/md2all/              # Main package source (src layout)
 │   ├── __init__.py         # Package metadata (__version__, __author__)
 │   └── convert.py          # Core module
 │       ├── convert()       # Main conversion function (API)
@@ -54,7 +54,7 @@ md2pdf/
 
 ## File Purposes
 
-### Core Package (`src/md2pdf/`)
+### Core Package (`src/md2all/`)
 
 - **__init__.py** (~10 lines)
   - Package version: `__version__ = "0.1.0"`
@@ -91,7 +91,7 @@ md2pdf/
 ### Documentation
 
 - **README.md** (the main guide)
-  - What md2pdf is
+  - What md2all is
   - Installation (3 methods)
   - Usage with examples
   - Requirements
@@ -122,7 +122,7 @@ md2pdf/
   - Package name, version, description
   - Python version requirement (>=3.9)
   - Dependencies (zero runtime, dev optional)
-  - Entry point: `md2pdf = "md2pdf.convert:cli"`
+  - Entry point: `md2all = "md2all.convert:cli"`
   - Setuptools configuration for src layout
 
 - **pytest.ini**
@@ -152,13 +152,13 @@ md2pdf/
 ### For Users
 
 1. Run `./setup.sh` (automated setup)
-2. Use `md2pdf document.md`
+2. Use `md2all document.md`
 3. See README.md for options
 
 ### For Developers
 
 1. `uv pip install -e ".[dev]"` (editable + dev tools)
-2. Edit `src/md2pdf/convert.py` or `tests/test_convert.py`
+2. Edit `src/md2all/convert.py` or `tests/test_convert.py`
 3. `pytest` to test
 4. `make format` to format
 5. `make lint` to check
@@ -169,7 +169,7 @@ md2pdf/
 1. Fork repository
 2. `./setup.sh` to set up
 3. Create feature branch
-4. Make changes in `src/md2pdf/`
+4. Make changes in `src/md2all/`
 5. Add tests in `tests/`
 6. `pytest` and `make lint`
 7. Submit pull request
@@ -180,7 +180,7 @@ The package can be distributed via:
 
 - **pip/uv** (from local directory)
   ```bash
-  uv pip install -e OnTheGoTools/md2pdf
+  uv pip install -e OnTheGoTools/md2all
   ```
 
 - **PyPI** (future, requires build + upload)

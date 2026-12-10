@@ -1,9 +1,9 @@
-# md2pdf Quick Start Guide
+# md2all Quick Start Guide
 
 ## 🚀 Installation (< 2 minutes)
 
 ```bash
-cd OnTheGoTools/md2pdf
+cd OnTheGoTools/md2all
 ./setup.sh
 ```
 
@@ -13,19 +13,19 @@ This checks system dependencies and installs the tool. Done!
 
 ```bash
 # Basic conversion
-md2pdf document.md
+md2all document.md
 
 # With options
-md2pdf document.md -o output.pdf --no-toc --margin 0.75in
+md2all document.md -o output.pdf --no-toc --margin 0.75in
 
 # See all options
-md2pdf --help
+md2all --help
 ```
 
 ## ✅ Verify Installation
 
 ```bash
-md2pdf OnTheGoTools/md2pdf/examples/example.md -o /tmp/test.pdf
+md2all OnTheGoTools/md2all/examples/example.md -o /tmp/test.pdf
 echo "✓ Installation successful!"
 ```
 
@@ -65,11 +65,11 @@ make help
 
 1. Check **[INSTALL.md](INSTALL.md)** troubleshooting section
 2. Run `./setup.sh --system-only` to verify dependencies
-3. Try direct module invocation: `python -m md2pdf.convert --help`
+3. Try direct module invocation: `python -m md2all.convert --help`
 
 ---
 
 **Ready to convert?**
 ```bash
-md2pdf your_document.md
+md2all your_document.md
 ```

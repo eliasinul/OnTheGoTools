@@ -1,7 +1,7 @@
 .PHONY: help install install-dev setup test lint format clean
 
 help:
-	@echo "md2pdf development tasks"
+	@echo "md2all development tasks"
 	@echo ""
 	@echo "  make setup          - Run automated setup (checks deps, installs package)"
 	@echo "  make install        - Install in editable mode"

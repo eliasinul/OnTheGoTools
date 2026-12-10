@@ -1,7 +1,7 @@
-"""Tests for md2pdf conversion functions."""
+"""Tests for md2all conversion functions."""
 import pytest
 from pathlib import Path
-from md2pdf.convert import (
+from md2all.convert import (
     extract_leading_h1,
     brace_bare_over_under,
     brace_subscript_macro,
@@ -87,25 +87,25 @@ class TestMermaidBlocks:
     """Test detection and replacement of ```mermaid fenced blocks."""
 
     def test_detects_backtick_and_tilde_fences(self):
-        from md2pdf.convert import MERMAID_BLOCK_RE
+        from md2all.convert import MERMAID_BLOCK_RE
 
         text = "a\n```mermaid\nflowchart LR\n  A --> B\n```\nb\n~~~{.mermaid}\ngraph TD\n~~~\n"
         codes = [m.group("code") for m in MERMAID_BLOCK_RE.finditer(text)]
         assert codes == ["flowchart LR\n  A --> B", "graph TD"]
 
     def test_ignores_other_code_blocks(self):
-        from md2pdf.convert import MERMAID_BLOCK_RE
+        from md2all.convert import MERMAID_BLOCK_RE
 
         assert not MERMAID_BLOCK_RE.search("```python\nprint(1)\n```\n")
 
     def test_no_blocks_is_noop(self, tmp_path):
-        from md2pdf.convert import replace_mermaid_blocks
+        from md2all.convert import replace_mermaid_blocks
 
         text = "plain text\n```python\nx = 1\n```\n"
         assert replace_mermaid_blocks(text, tmp_path) == text
 
     def test_block_replaced_by_image(self, tmp_path, monkeypatch):
-        import md2pdf.convert as c
+        import md2all.convert as c
 
         calls = []
         monkeypatch.setattr(c, "find_chrome", lambda: "chrome")
@@ -117,15 +117,83 @@ class TestMermaidBlocks:
         assert "```" not in out and "\\includegraphics" in out and ".pdf}" in out
 
     def test_default_size_fills_width_with_height_cap(self, tmp_path):
-        from md2pdf.convert import mermaid_latex
+        from md2all.convert import mermaid_latex
 
         tex = mermaid_latex(tmp_path / "d.pdf")
         assert r"width=\linewidth,height=0.6\textheight,keepaspectratio" in tex
 
     def test_size_attributes(self, tmp_path):
-        from md2pdf.convert import MERMAID_BLOCK_RE, mermaid_latex
+        from md2all.convert import MERMAID_BLOCK_RE, mermaid_latex
 
         m = MERMAID_BLOCK_RE.search("```{.mermaid width=60% height=0.3}\ngraph LR\n```\n")
         tex = mermaid_latex(tmp_path / "d.pdf", m.group("attrs"))
         assert r"width=0.6\linewidth,height=0.3\textheight" in tex
         assert r"width=9cm" in mermaid_latex(tmp_path / "d.pdf", "width=9cm")
+
+
+class TestNormalizeHtmlAnchors:
+    """Empty HTML anchors become pandoc ids so cross-references resolve."""
+
+    def test_heading_anchor_becomes_heading_id(self):
+        from md2all.convert import normalize_html_anchors
+        text = '## 5.4 Capacity factors <a id="sec-cf"></a>\n'
+        assert normalize_html_anchors(text) == "## 5.4 Capacity factors {#sec-cf}\n"
+
+    def test_inline_anchor_becomes_empty_span(self):
+        from md2all.convert import normalize_html_anchors
+        text = ': Table 4. Classes kept. <a id="tbl-clc"></a>\n'
+        assert normalize_html_anchors(text) == ": Table 4. Classes kept. []{#tbl-clc}\n"
+
+    def test_heading_with_attributes_keeps_them(self):
+        from md2all.convert import normalize_html_anchors
+        text = '# Intro {.unnumbered} <a id="sec-intro"></a>\n'
+        assert normalize_html_anchors(text) == "# Intro {.unnumbered} []{#sec-intro}\n"
+
+    def test_text_without_anchors_unchanged(self):
+        from md2all.convert import normalize_html_anchors
+        text = 'See <a href="https://x.org">x</a>.\n'
+        assert normalize_html_anchors(text) == text
+
+
+class TestSelfLabelledCaptions:
+    """Captions that carry their own number switch off LaTeX's auto label."""
+
+    def test_detects_bold_figure_with_leading_anchor(self):
+        from md2all.convert import self_labelled_kinds
+        text = "![[]{#fig-a}**Figure 1. Map.**](a.png)\n"
+        assert self_labelled_kinds(text) == {"figure"}
+
+    def test_detects_both_table_caption_syntaxes(self):
+        from md2all.convert import self_labelled_kinds
+        assert self_labelled_kinds(": Table 2. Costs.\n") == {"table"}
+        assert self_labelled_kinds("Table: **Table 2.** Costs.\n") == {"table"}
+
+    def test_plain_captions_keep_auto_labels(self):
+        from md2all.convert import self_labelled_kinds
+        assert self_labelled_kinds("![A map of sites](a.png)\n: Costs by year.\n") == set()
+
+    def test_header_only_for_detected_kinds(self):
+        from md2all.convert import caption_label_header
+        assert caption_label_header({"figure"}) == "\\captionsetup[figure]{labelformat=empty}\n"
+        assert caption_label_header(set()) == ""
+
+
+class TestOutputFormat:
+    """Format follows --to, else the output suffix, else pdf."""
+
+    def test_docx_command_has_no_latex_options(self):
+        from md2all.convert import build_pandoc_command
+        cmd = build_pandoc_command(
+            Path("out.docx"), title=None, toc=False, number_sections=False,
+            highlight_style="tango", margin="1in", fontsize="11pt", fmt="docx",
+        )
+        assert "--pdf-engine=xelatex" not in cmd
+        assert not any("geometry" in part for part in cmd)
+
+    def test_pdf_command_caps_figure_height(self):
+        from md2all.convert import build_pandoc_command
+        cmd = build_pandoc_command(
+            Path("out.pdf"), title=None, toc=False, number_sections=False,
+            highlight_style="tango", margin="1in", fontsize="11pt", figure_height=55,
+        )
+        assert "md2all-figure-height=55%" in cmd

@@ -87,3 +87,9 @@
 \makeatletter
 \AtBeginDocument{\@ifundefined{KV@Gin@alt}{\define@key{Gin}{alt}{}}{}}
 \makeatother
+
+
+% -- Figure captions --------------------------------------------------------------
+% Long captions are common in reports; a smaller font keeps figure + caption
+% on one page. (Image height is capped in convert.py via pandoc attributes.)
+\captionsetup[figure]{font=small}

@@ -2,7 +2,7 @@
 
 ## Overview
 
-`md2pdf` is a lightweight wrapper around Pandoc and XeLaTeX that converts Markdown research notes to beautifully formatted PDFs with consistent styling.
+`md2all` is a lightweight wrapper around Pandoc and XeLaTeX that converts Markdown research notes to beautifully formatted PDFs with consistent styling.
 
 ## Core Components
 
@@ -10,7 +10,7 @@
 
 **Entry points:**
 - `main(argv)` — CLI entry point for command-line usage
-- `cli()` — Installed console script entry point (called by `md2pdf` command)
+- `cli()` — Installed console script entry point (called by `md2all` command)
 - `convert(input_path, ...)` — Programmatic API for direct use
 
 **Key functions:**
@@ -58,13 +58,13 @@ Unit tests covering:
 ### Command Line
 
 ```bash
-md2pdf document.md -o output.pdf --no-toc --margin 0.75in
+md2all document.md -o output.pdf --no-toc --margin 0.75in
 ```
 
 ### Programmatic
 
 ```python
-from md2pdf.convert import convert
+from md2all.convert import convert
 from pathlib import Path
 
 output = convert(
@@ -79,7 +79,7 @@ print(f"Created {output}")
 ### As a Script
 
 ```bash
-python -m md2pdf.convert document.md
+python -m md2all.convert document.md
 ```
 
 ## Dependencies

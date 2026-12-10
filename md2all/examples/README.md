@@ -1,6 +1,6 @@
-# md2pdf Examples
+# md2all Examples
 
-This directory contains example Markdown files that demonstrate the capabilities of `md2pdf`.
+This directory contains example Markdown files that demonstrate the capabilities of `md2all`.
 
 ## Running Examples
 
@@ -8,17 +8,17 @@ This directory contains example Markdown files that demonstrate the capabilities
 
 ```bash
 cd ../
-md2pdf examples/example.md -o /tmp/example.pdf
+md2all examples/example.md -o /tmp/example.pdf
 ```
 
 ### With Custom Options
 
 ```bash
 # No table of contents, smaller margins
-md2pdf examples/example.md -o /tmp/example-compact.pdf --no-toc --margin 0.75in
+md2all examples/example.md -o /tmp/example-compact.pdf --no-toc --margin 0.75in
 
 # Auto-numbered sections, larger font
-md2pdf examples/example.md -o /tmp/example-numbered.pdf --number-sections --fontsize 12pt
+md2all examples/example.md -o /tmp/example-numbered.pdf --number-sections --fontsize 12pt
 ```
 
 ## Example Files
@@ -28,7 +28,7 @@ md2pdf examples/example.md -o /tmp/example-numbered.pdf --number-sections --font
 ## Creating Your Own Examples
 
 1. Create a `.md` file in this directory
-2. Run `md2pdf your-file.md` from the parent directory
+2. Run `md2all your-file.md` from the parent directory
 3. Check the output PDF
 
 For more detailed documentation, see:
