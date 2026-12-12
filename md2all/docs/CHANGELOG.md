@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - 2026-12-12
+
+### Added
+- `--citations auto|zotero|citeproc|none` (default `auto`). For docx, `[@key]`
+  citations become live Zotero fields through Better BibTeX's pandoc filter
+  `zotero.lua` when Zotero desktop with Better BibTeX is running; press
+  Zotero -> Refresh in Word. Otherwise md2all warns and uses citeproc.
+  PDF output keeps citeproc. Keys must be pinned Better BibTeX keys.
+  Filter is cached in ~/.cache/md2all (override `$MD2ALL_ZOTERO_LUA`).
+
 ## [0.2.0] - 2026-12-10
 
 ### Changed

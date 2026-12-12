@@ -242,3 +242,32 @@ class TestCitations:
         from md2all.convert import DEFAULT_CSL
         assert DEFAULT_CSL.is_file()
         assert "Vancouver" in DEFAULT_CSL.read_text(encoding="utf-8")
+
+
+class TestCitationMode:
+    """Zotero live fields for docx when Zotero runs; citeproc otherwise."""
+
+    def test_docx_uses_zotero_when_running(self):
+        from md2all.convert import resolve_citation_mode
+        assert resolve_citation_mode("auto", "docx", True, probe=lambda: True) == "zotero"
+
+    def test_docx_falls_back_with_warning(self, capsys):
+        from md2all.convert import resolve_citation_mode
+        assert resolve_citation_mode("auto", "docx", True, probe=lambda: False) == "citeproc"
+        assert "WARNING" in capsys.readouterr().err
+
+    def test_pdf_always_citeproc(self):
+        from md2all.convert import resolve_citation_mode
+        assert resolve_citation_mode("auto", "pdf", True, probe=lambda: True) == "citeproc"
+
+    def test_forced_zotero_fails_loudly(self):
+        from md2all.convert import resolve_citation_mode
+        with pytest.raises(RuntimeError):
+            resolve_citation_mode("zotero", "docx", True, probe=lambda: False)
+
+    def test_zotero_command_uses_filter_not_citeproc(self, tmp_path):
+        from md2all.convert import build_pandoc_command
+        cmd = build_pandoc_command(tmp_path / "o.docx", title=None, toc=False, number_sections=False,
+                                   highlight_style="tango", margin="1in", fontsize="11pt", fmt="docx",
+                                   bibliography=[tmp_path / "r.bib"], zotero_filter=tmp_path / "zotero.lua")
+        assert "--lua-filter" in cmd and "--citeproc" not in cmd

@@ -21,6 +21,14 @@ the input: INPUT.bib, INPUT_References.bib, references.bib, or the only .bib
 in the folder. `--csl STYLE.csl` picks a citation style (default:
 Vancouver, numbered [1], bundled in assets/vancouver.csl); `--no-citeproc` turns this off.
 
+Zotero (docx default): for Word output, `[@key]` citations become live Zotero
+fields when Zotero desktop with Better BibTeX is running, using Better
+BibTeX's pandoc filter `zotero.lua` (downloaded once to ~/.cache/md2all;
+override with $MD2ALL_ZOTERO_LUA). Press Zotero -> Refresh in Word once to
+fill them in. Keys must be pinned Better BibTeX keys. If Zotero is not
+running, md2all warns and falls back to citeproc (plain-text citations).
+`--citations zotero|citeproc|none` forces a mode.
+
 Self-labelled captions: when captions already start with "Figure N" /
 "Table N" (as hand-numbered reports do), the automatic LaTeX label is
 switched off for that kind, so the PDF never shows "Figure 1: Figure 1. ...".
@@ -69,6 +77,11 @@ SELF_LABELLED_FIGURE_RE = re.compile(r"^!\[\s*" + _LEAD_ANCHOR + r"[*_]*\s*Fig(?
 SELF_LABELLED_TABLE_RE = re.compile(
     r"^(?:Table)?:[ \t]+" + _LEAD_ANCHOR + r"[*_]*\s*Table\s+\d", re.MULTILINE | re.IGNORECASE
 )
+
+# Better BibTeX: local endpoint (Zotero desktop) and pandoc filter.
+ZOTERO_PROBE_URL = "http://127.0.0.1:23119/better-bibtex/cayw?probe=true"
+ZOTERO_LUA_URL = "https://retorque.re/zotero-better-bibtex/exporting/zotero.lua"
+CITATION_MODES = ("auto", "zotero", "citeproc", "none")
 
 LEADING_H1_RE = re.compile(r"\A\s*# (.+?)\s*\n")
 
@@ -312,6 +325,55 @@ def normalize_html_anchors(text: str) -> str:
     return HTML_ANCHOR_RE.sub(lambda m: f"[]{{#{m.group(1)}}}", text)
 
 
+def zotero_running(timeout: float = 2.0) -> bool:
+    """True when Zotero desktop with Better BibTeX answers on its local port."""
+    try:
+        with urllib.request.urlopen(ZOTERO_PROBE_URL, timeout=timeout) as resp:
+            return resp.read().decode().strip() == "ready"
+    except OSError:
+        return False
+
+
+def zotero_lua_path() -> Path:
+    """Local zotero.lua: $MD2ALL_ZOTERO_LUA, else a cached download."""
+    override = os.environ.get("MD2ALL_ZOTERO_LUA")
+    if override:
+        return Path(override)
+    cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "md2all"
+    path = cache / "zotero.lua"
+    if not path.is_file():
+        cache.mkdir(parents=True, exist_ok=True)
+        print("md2all: downloading Better BibTeX zotero.lua (one-time) ...", file=sys.stderr)
+        with urllib.request.urlopen(ZOTERO_LUA_URL, timeout=60) as resp:
+            data = resp.read()
+        tmp = path.with_suffix(".part")
+        tmp.write_bytes(data)
+        tmp.replace(path)
+    return path
+
+
+def resolve_citation_mode(mode: str, fmt: str, cites: bool, probe=zotero_running) -> str:
+    """Pick 'zotero', 'citeproc' or 'none'.
+
+    auto: docx that cites something -> zotero if Zotero is running, else
+    citeproc with a warning; pdf -> citeproc. zotero: fail if not running.
+    """
+    if mode not in CITATION_MODES:
+        raise RuntimeError(f"unknown citation mode {mode!r} (choose from {CITATION_MODES})")
+    if mode == "auto":
+        if fmt != "docx" or not cites:
+            return "citeproc"
+        if probe():
+            return "zotero"
+        print("md2all: WARNING Zotero with Better BibTeX is not running; citations in the docx "
+              "will be plain text that Zotero cannot refresh (start Zotero, or pass "
+              "--citations citeproc to silence this).", file=sys.stderr)
+        return "citeproc"
+    if mode == "zotero" and not probe():
+        raise RuntimeError("--citations zotero: Zotero with Better BibTeX is not running")
+    return mode
+
+
 def find_bibliography(input_path: Path, text: str) -> list[Path]:
     """Bibliography next to the input, used only when the text cites something.
 
@@ -364,6 +426,7 @@ def build_pandoc_command(
     bibliography: list[Path] | None = None,
     csl: Path | None = None,
     citeproc: bool = False,
+    zotero_filter: Path | None = None,
 ) -> list[str]:
     cmd = [
         "pandoc",
@@ -403,7 +466,10 @@ def build_pandoc_command(
             "-V",
             "colorlinks=true",
         ]
-    if citeproc or bibliography:
+    if zotero_filter is not None:
+        # Live Zotero fields; Word's Zotero "Refresh" formats them.
+        cmd += ["--lua-filter", str(zotero_filter)]
+    elif citeproc or bibliography:
         cmd.append("--citeproc")
         for bib in bibliography or []:
             cmd += ["--bibliography", str(bib)]
@@ -436,6 +502,7 @@ def convert(
     bibliography: list[Path] | None = None,
     csl: Path | None = None,
     citeproc: bool = True,
+    citations: str = "auto",
 ) -> Path:
     if fmt is None:
         suffix = output_path.suffix.lower().lstrip(".") if output_path else ""
@@ -465,7 +532,14 @@ def convert(
     body = normalize_html_anchors(body)
     bibs: list[Path] = []
     use_citeproc = False
-    if citeproc:
+    zotero_filter = None
+    mode = resolve_citation_mode("none" if not citeproc else citations, fmt,
+                                 bool(CITATION_RE.search(text)))
+    if mode == "zotero":
+        zotero_filter = zotero_lua_path()
+        print("md2all: citations as live Zotero fields (press Zotero -> Refresh in Word)",
+              file=sys.stderr)
+    elif mode == "citeproc":
         bibs = [Path(b).resolve() for b in bibliography or []] or find_bibliography(input_path, text)
         for bib in bibs:
             if not bib.is_file():
@@ -500,6 +574,7 @@ def convert(
             bibliography=bibs,
             csl=csl,
             citeproc=use_citeproc,
+            zotero_filter=zotero_filter,
         )
         # Mermaid first, so the TeX fix-ups below never touch diagram source.
         body = replace_mermaid_blocks(body, Path(tmp), fmt=fmt)
@@ -541,6 +616,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--csl", type=Path, default=None, help="Citation style file (.csl); default: Vancouver")
     parser.add_argument("--no-citeproc", action="store_true", help="Leave [@key] citations unresolved")
+    parser.add_argument(
+        "--citations", choices=CITATION_MODES, default="auto",
+        help="auto (default): docx -> live Zotero fields if Zotero+Better BibTeX runs, else citeproc; "
+             "pdf -> citeproc",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -559,6 +639,7 @@ def main(argv: list[str] | None = None) -> int:
             bibliography=args.bibliography,
             csl=args.csl,
             citeproc=not args.no_citeproc,
+            citations=args.citations,
         )
     except subprocess.CalledProcessError as exc:
         print(f"pandoc failed with exit code {exc.returncode}", file=sys.stderr)

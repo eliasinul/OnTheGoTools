@@ -238,3 +238,16 @@ md2all/
 ### Example Usage
 
 See [examples/](/local-scratch/localhome/mei3/eliasinul/work/RESource/OnTheGoTools/md2all/examples/) for sample Markdown files and how to convert them.
+
+## Citations that Zotero recognises (docx)
+
+For Word output, md2all writes `[@key]` citations as live Zotero fields by default. This needs:
+
+1. Zotero desktop running, with the Better BibTeX add-on: https://github.com/retorquere/zotero-better-bibtex/releases/latest
+2. Pinned Better BibTeX keys in the Markdown (Zotero: select items → Better BibTeX → Pin BibTeX key).
+
+```bash
+md2all paper.md -o paper.docx     # then in Word: Zotero → Refresh
+```
+
+md2all downloads Better BibTeX's filter `zotero.lua` once, from https://retorque.re/zotero-better-bibtex/exporting/zotero.lua. If Zotero is not running, it warns and falls back to plain-text citations from the `.bib`. Use `--citations citeproc` to choose plain text on purpose, or `--citations zotero` to fail instead of falling back. PDF output always uses citeproc.
